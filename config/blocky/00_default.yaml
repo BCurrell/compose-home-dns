@@ -1,0 +1,54 @@
+
+# TODO: Look into templating this and using envsubst to adjust settings from compose file
+
+ports:
+  # Standard DNS
+  dns: "0.0.0.0:5353"
+  # REST API - Only really needed for the blocky lists updater, so HTTP is fine
+  http: "0.0.0.0:8080"
+
+log:
+  level: "info"
+  format: "json"
+  timestamp: true
+  # TODO: Change this to true after testing?
+  privacy: false
+
+upstreams:
+  groups:
+    # By default, just prevent ads and trackers with public DNS servers
+    default:
+      # Adguard - https://adguard-dns.io/en/public-dns.html
+      - "https://dns.adguard-dns.com/dns-query"
+      - "tcp-tls:dns.adguard-dns.com:853"
+      # Cloudflare - https://developers.cloudflare.com/1.1.1.1/setup/
+      - "https://security.cloudflare-dns.com/dns-query"
+      - "tcp-tls:security.cloudflare-dns.com:853"
+      # Google - https://developers.google.com/speed/public-dns/docs/secure-transports
+      - "https://dns.google/dns-query"
+      - "tcp-tls:dns.google:853"
+      # OpenDNS - DoH Only - https://support.opendns.com/hc/en-us/articles/360038086532-Using-DNS-over-HTTPS-DoH-with-OpenDNS
+      - "https://doh.opendns.com/dns-query"
+      # Quad 9 - https://quad9.net/service/service-addresses-and-features/
+      - "https://dns.quad9.net/dns-query"
+      - "tcp-tls:dns.quad9.net:853"
+      # UncensoredDNS - https://blog.uncensoreddns.org/dns-servers/
+      - "https://anycast.uncensoreddns.org/dns-query"
+      - "tcp-tls:anycast.uncensoreddns.org:853"
+  init:
+    strategy: "blocking"
+  strategy: "parallel_best"
+
+blocking:
+  denylists:
+    default:
+      - "http://blocky_lists_updater:8080/lists/default.txt"
+    gambling:
+      - "http://blocky_lists_updater:8080/lists/gambling.txt"
+    pornography:
+      - "http://blocky_lists_updater:8080/lists/pornography.txt"
+    social_media:
+      - "http://blocky_lists_updater:8080/lists/social_media.txt"
+  clientGroupsBlock:
+    default:
+      - "default"

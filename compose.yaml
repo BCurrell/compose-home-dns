@@ -1,0 +1,55 @@
+---
+name: "home_dns"
+
+networks:
+  default:
+    name: "${COMPOSE_PROJECT_NAME}"
+    driver: "bridge"
+    attachable: true
+    enable_ipv4: true
+    # TODO: Figure out IPv6 in my LAN
+    enable_ipv6: false
+    external: false
+    ipam:
+      config:
+        - subnet: "${DNS_NETWORK_IPAM_CONFIG_SUBNET:-172.16.53.0/29}"
+          ip_range: "${DNS_NETWORK_IPAM_CONFIG_IP_RANGE:-172.16.53.0/29}"
+          gateway: "${DNS_NETWORK_IPAM_CONFIG_GATEWAY:-172.16.53.1}"
+
+x-common: &dns_common
+  env_file:
+    # This is only here to enforce that the file exists, it is read before the compose file is parsed
+    - path: ".env"
+      required: true
+  init: true
+  networks:
+    - "default"
+  restart: "${DNS_RESTART:-unless-stopped}"
+  user: "${DNS_PUID:-1000}:${DNS_PGID:-1000}"
+
+services:
+  blocky_lists_updater:
+    <<: [*dns_common]
+    container_name: "${COMPOSE_PROJECT_NAME}_blocky_lists_updater"
+    image: "docker.io/shizunge/blocky-lists-updater:latest"
+    volumes:
+      # No need for ./config since everything is handled with .env
+      # Read-write so we can inspect / optionally commit the aggregated lists
+      - "./data/blocky_lists_updater/lists:${BLU_DESTINATION_FOLDER}"
+      # Read-only sources that are aggregated into lists
+      - "./data/blocky_lists_updater/sources:${BLU_SOURCES_FOLDER}:ro"
+      # Read-only static files that are watched for updates
+      - "./data/blocky_lists_updater/watch:${BLU_WATCH_FOLDER}:ro"
+
+  blocky:
+    <<: [*dns_common]
+    container_name: "${COMPOSE_PROJECT_NAME}_blocky"
+    image: "docker.io/spx01/blocky:latest"
+    depends_on:
+      # TODO: Healthcheck
+      - "blocky_lists_updater"
+    ports:
+      - "${DNS_LISTEN_IP:-0.0.0.0}:${DNS_LISTEN_PORT:-53}:${BLOCKY_PORT_DNS:-5353}/tcp"
+      - "${DNS_LISTEN_IP:-0.0.0.0}:${DNS_LISTEN_PORT:-53}:${BLOCKY_PORT_DNS:-5353}/udp"
+    volumes:
+      - "./config/blocky:${BLOCKY_CONFIG_FILE}"

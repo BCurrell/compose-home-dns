@@ -1,0 +1,5 @@
+# Ads, Malware
+https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
+
+# Fake News
+https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/fakenews-only/hosts

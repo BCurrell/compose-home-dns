@@ -1,0 +1,23 @@
+**
+
+!.git*
+!README*
+
+!compose.yaml
+
+!.env.example
+
+!config/
+!config/blocky/
+# TODO: Switch to templates? Figure out the best way to handle this
+!config/blocky/00_default.yaml
+
+!data/
+!data/blocky_lists_updater/
+# We want the directory, not the contents
+!data/blocky_lists_updater/lists/
+# We want the contents
+!data/blocky_lists_updater/sources/
+!data/blocky_lists_updater/sources/*.txt
+!data/blocky_lists_updater/watch/
+!data/blocky_lists_updater/watch/*.txt
